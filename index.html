@@ -1731,10 +1731,10 @@ async function saveOp(del) {
 }
 
 /* =====================  РАЗДЕЛЫ И 3D-ПЕЧАТЬ  ===================== */
-const RANGE3D = "'3D-заказы'!A1:AC";
+const RANGE3D = "'3D-заказы'!A1:AE";
 const C3 = ['ID', '№', 'Дата заказа', 'Месяц', 'Плановая дата', 'Клиент', 'Описание', 'Статус', 'Цена заказа, ₸', 'Предоплата, ₸',
   'Пластик, г (части через +)', 'Цена пластика, ₸/г', 'Дизайнер', 'Оплата дизайнеру', 'Валюта', 'Курс ₽→₸', 'Доля Асета, %', 'Рассчитались', 'Примечание', 'Источник',
-  'Передан клиенту (факт)', 'Сканирование, ₸', 'Сканировал', 'Состав (готово/всего)', 'Обработал', 'Доля Амира, %', 'Телефон', 'Оплачено полностью', 'Доп. расходы'];
+  'Передан клиенту (факт)', 'Сканирование, ₸', 'Сканировал', 'Состав (готово/всего)', 'Обработал', 'Доля Амира, %', 'Телефон', 'Оплачено полностью', 'На выдаче', 'Выдал', 'Доп. расходы'];
 
 /* «Капибара 8/28; Сова 0/10» ↔ [{name, done, total}] */
 function parseItems(s) {
@@ -2639,7 +2639,7 @@ async function saveOrderRow(o, patch) {
       // проверяем, что строка на месте (таблицу могли поменять)
       const chk = await mcp.callTool(SERVER, 'get_values', { spreadsheetId: SHEET_ID, range: `'3D-заказы'!A${o.row}` }, { cache: false });
       const v = payloadValues(chk); if (!v || !v[0] || v[0][0] !== o.id) throw { code: 'moved', message: 'Таблица изменилась. Нажмите «Обновить» и повторите.' };
-      return mcp.callTool(SERVER, 'update_values', { spreadsheetId: SHEET_ID, range: `'3D-заказы'!A${o.row}:AC${o.row}`, values: [row] });
+      return mcp.callTool(SERVER, 'update_values', { spreadsheetId: SHEET_ID, range: `'3D-заказы'!A${o.row}:AE${o.row}`, values: [row] });
     }
     return mcp.callTool(SERVER, 'append_values', { spreadsheetId: SHEET_ID, range: "'3D-заказы'!A1", values: [row] });
   }
