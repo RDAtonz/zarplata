@@ -2034,6 +2034,7 @@ $('aPrint').onclick = () => { pMonth = aMonth; go('p-orders'); };
 /* ---------- 3D: ЗАКАЗЫ ---------- */
 const FILTERS = [['all', 'Все'], ['active', 'В работе'], ['late', 'Просрочены'], ['ready', 'Готов, не передан'], ['done', 'Переданы'], ['unpaid', 'Клиент не доплатил'], ['quiet', 'Тишина / возврат']];
 function applyFilter(show) {
+  if (role === 'owner' && !limited) show = pFilter === 'nurd' ? show.filter(o => o.isNurd) : show.filter(o => !o.isNurd);   // заказы Нурдаулета — отдельной кнопкой, в общем списке их нет
   if (pFilter === 'active') return show.filter(o => ACTIVE.includes(o.status));
   if (pFilter === 'late') return show.filter(o => o.overdue);
   if (pFilter === 'ready') return show.filter(o => o.ready);
@@ -2050,7 +2051,7 @@ function renderOrders() {
   $('pName').innerHTML = mLabel(pMonth) + (pMonth === now ? '<small>текущий месяц</small>' : '');
   const unN = prints.filter(p => p.how === 'не разобрано').length;
   if (role !== 'owner' && !MGR() && (pFilter === 'prints' || pFilter === 'unpaid')) pFilter = 'all';
-  $('pFilter').innerHTML = (role === 'owner' || MGR() ? FILTERS.concat([['prints', 'Неразобранные печати' + (unN ? ' · ' + unN : '')]]) : FILTERS.filter(f => f[0] !== 'unpaid')).map(([v, t]) => `<button data-f="${v}" aria-pressed="${v === pFilter}">${t}</button>`).join('');
+  $('pFilter').innerHTML = (role === 'owner' || MGR() ? FILTERS.filter(f => f[0] !== 'nurd').concat((role === 'owner' && !limited) ? [['nurd', 'Заказы Нурдаулета']] : []).concat([['prints', 'Неразобранные печати' + (unN ? ' · ' + unN : '')]]) : FILTERS.filter(f => f[0] !== 'unpaid' && f[0] !== 'nurd')).map(([v, t]) => `<button data-f="${v}" aria-pressed="${v === pFilter}">${t}</button>`).join('');
   $('pFilter').querySelectorAll('button').forEach(b => b.onclick = () => { pFilter = b.dataset.f; renderOrders(); });
   const onPr = pFilter === 'prints';
   $('pSearchRow').hidden = onPr; $('pList').hidden = onPr; $('pTableBox').hidden = onPr;
