@@ -2078,6 +2078,19 @@ function renderOrders() {
   show = [...show].sort((a, b) => (b.date || 0) - (a.date || 0) || b.no - a.no);
   $('pList').innerHTML = show.length ? show.map(ordLine).join('') : `<div class="empty" style="border:0">${q ? 'Ничего не нашёл.' : 'Заказов нет. Нажмите «+», чтобы добавить.'}</div>`;
   $('pList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => openOrder(b.dataset.id));
+  if (role === 'owner' && !limited) {   // сводка «сколько я получил с заказов Нурдаулета» — при выбранной кнопке «Заказы Нурдаулета»
+    const lab = document.querySelector('#v-p-orders .hero .label');
+    if (pFilter === 'nurd') {
+      const nall = p3().filter(o => o.isNurd && o.counts), nmo = nall.filter(o => o.month === pMonth), got = nmo.filter(o => o.done), wait = nmo.filter(o => !o.done);
+      lab.textContent = 'Мне с заказов Нурдаулета за месяц'; countTo($('pMine'), sum(nmo, o => o.myShare), '<small>₸</small>');
+      $('pKpi').innerHTML = [
+        ['Получено', money(sum(got, o => o.myShare)) + ' ₸', got.length + ' переданных заказов'],
+        ['Ожидается', money(sum(wait, o => o.myShare)) + ' ₸', wait.length + ' ещё в работе'],
+        ['За всё время', money(sum(nall, o => o.myShare)) + ' ₸', nall.length + ' заказов Нурдаулета'],
+        ['Выручка заказов', money(sum(nmo, o => o.price)) + ' ₸', 'за ' + mLabel(pMonth).toLowerCase()]
+      ].map(([l, v, t]) => `<div class="cell"><span class="label">${l}</span><span class="v num">${v}</span><span class="s">${t}</span></div>`).join('');
+    } else lab.textContent = 'Мой доход с 3D за месяц';
+  }
   if (isWide() && role === 'owner') renderTable();
   renderPrints();
 }
