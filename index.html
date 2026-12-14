@@ -2070,7 +2070,8 @@ function renderOrders() {
     ['Пластик', (grams / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' кг', money(sum(list, o => o.material)) + ' ₸'],
     ...(list.some(o => o.isAmir) ? [['Зарплата Амира', money(amir3d(list)) + ' ₸', list.filter(o => o.isAmir && !o.void).length + ' заказов обработал']] : []),
     ...(list.some(o => o.isAlina) ? [['Зарплата Алины', money(alina3d(list)) + ' ₸', list.filter(o => o.isAlina && !o.void).length + ' заказов обработала']] : []),
-    ...(list.some(o => o.isNurd) ? [['Зарплата Нурдаулета', money(nurd3d(list)) + ' ₸', list.filter(o => o.isNurd && !o.void).length + ' заказов · 30%']] : [])
+    ...(list.some(o => o.isNurd) ? [['Зарплата Нурдаулета', money(nurd3d(list)) + ' ₸', list.filter(o => o.isNurd && !o.void).length + ' заказов · 30%'],
+      ['Мне с заказов Нурдаулета', money(sum(list.filter(o => o.isNurd && o.counts), o => o.myShare)) + ' ₸', 'получено ' + money(sum(list.filter(o => o.isNurd && o.counts && o.done), o => o.myShare)) + ' ₸ · ждёт ' + money(sum(list.filter(o => o.isNurd && o.counts && !o.done), o => o.myShare)) + ' ₸']] : [])
   ].filter((x, i) => role === 'owner' || (MGR() ? [0, 1, 2, 4, 5].includes(i) : i < 3)).map(([l, v, s]) => `<div class="cell"><span class="label">${l}</span><span class="v num">${v}</span><span class="s">${s}</span></div>`).join('');
   const q = kidKey($('pSearch').value || '');
   let show = q ? p3().filter(o => kidKey(o.client + ' ' + o.desc + ' ' + o.no).includes(q)) : list;
