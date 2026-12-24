@@ -2467,7 +2467,7 @@ function renderPrints() {
   if (!un.length && $('prPager')) $('prPager').hidden = true;
   drawOffer(un);
   if (!un.length) { $('prList').innerHTML = '<div class="empty" style="border:0">Всё привязано: неразобранных печатей нет.</div>'; return; }
-  const act = p3().filter(o => o.open).sort((a, b) => (b.date || 0) - (a.date || 0));
+  const act = p3().filter(o => o.open && (MGR() || !o.isNurd)).sort((a, b) => (b.date || 0) - (a.date || 0));
   const opts = act.map(o => `<option value="${esc(o.id)}">№${o.no} ${esc((o.client ? o.client + ' — ' : '') + (o.desc || '').split('\n')[0]).slice(0, 70)} (${mLabel(o.month).toLowerCase()})</option>`).join('');
   const pages = Math.max(1, Math.ceil(un.length / prSize)); if (prPage >= pages) prPage = pages - 1; if (prPage < 0) prPage = 0;
   const shown = un.slice(prPage * prSize, prPage * prSize + prSize);
@@ -2512,7 +2512,7 @@ function renderRemoved() {
   const pg = $('prRemPager');
   if (!prROpen) { if (pg) pg.hidden = true; return; }
   if (!list.length) { $('prRemList').innerHTML = '<div class="empty" style="border:0">Удалённых и пропущенных печатей нет.</div>'; if (pg) pg.hidden = true; return; }
-  const act = p3().filter(o => o.open).sort((a, b) => (b.date || 0) - (a.date || 0));
+  const act = p3().filter(o => o.open && (MGR() || !o.isNurd)).sort((a, b) => (b.date || 0) - (a.date || 0));
   const opts = act.map(o => `<option value="${esc(o.id)}">№${o.no} ${esc((o.client ? o.client + ' — ' : '') + (o.desc || '').split('\n')[0]).slice(0, 70)} (${mLabel(o.month).toLowerCase()})</option>`).join('');
   const SZ = 10, pages = Math.max(1, Math.ceil(list.length / SZ)); if (prRPage >= pages) prRPage = pages - 1; if (prRPage < 0) prRPage = 0;
   pager('prRemPager', 'prRemList', list.length, prRPage, SZ, q => { prRPage = q; renderRemoved(); });
