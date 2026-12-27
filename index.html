@@ -1499,18 +1499,44 @@ async function apiLoad() {
   const key = store.get('appKey');
   if (!key) { askKey(); return; }
   let res = null, res3 = null;
+  const seq = ++apiSeq, first3 = !loaded3d;
   const post = u => fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'rows' }) }).then(r => r.json());
-  try { [res, res3] = await Promise.all([post(API_URL), post(API3D_URL).catch(() => null)]); }
+  const wait3 = post3d(key);   // 3D-заказы: сам повторяет запрос, если Google не ответил
+  try { res = await post(API_URL); if (!first3) res3 = await wait3; }
   catch (e) { onError({ code: 'server_unavailable' }); return; }
   if (!res.ok) { if (res.error === 'bad_key') { store.set('appKey', null); store.set('role', null); role = 'owner'; limited = false; applyRole(); askKey('Неверный ключ'); } else onError({ code: 'tool_error', message: res.error }); return; }
   if (res.role === 'nurdaulet') { store.set('appKey', null); askKey('Этот ключ для сайта «3D-заказы»'); return; }
   const lim = res.role === 'timur'; if (lim !== limited) { limited = lim; try { store.set('role', lim ? 'timur' : null); } catch (e) {} applyRole(); }
   const r0 = STAFF_NAME[res.role] ? res.role : 'owner'; if (r0 !== role) { role = r0; try { store.set('role', r0 === 'owner' ? null : r0); } catch (e) {} applyRole(); }
   setLocked(false);
-  if (res3 && res3.ok && res3.values3d) { loaded3d = true; ingest3d(res3.values3d); if (res3.valuesPrints) ingestPrints(res3.valuesPrints); }
-  else if (res3 && res3.error) onError({ code: 'tool_error', message: '3D-печать: ' + res3.error });
-  else onError({ code: 'server_unavailable' });
+  if (first3) {   // первый вход: тренерство показываем сразу, 3D-заказы — как придут
+    onData({ payload: { values: res.values } });
+    if (!loaded3d) $('status').textContent = 'Загружаю 3D-заказы…';
+    res3 = await wait3;
+    if (store.get('appKey') !== key) return;
+  }
+  const ok3 = !!(res3 && res3.ok && res3.values3d);
+  if (ok3 && seq > api3Seq) { api3Seq = seq; loaded3d = true; ingest3d(res3.values3d); if (res3.valuesPrints) ingestPrints(res3.valuesPrints); }
   onData({ payload: { values: res.values } });
+  if (ok3) return;
+  if (loaded3d) { $('status').textContent = '3D-заказы не обновились, показываю последние данные. Повторю через минуту.'; return; }
+  setNotice('3D-заказы не загрузились' + (res3 && res3.error ? ' (' + esc(res3.error) + ')' : ': сервер Google не ответил') + '. Повторю сам через минуту. <button class="btn" id="retry3">Повторить сейчас</button>', true);
+  $('retry3').onclick = refreshNow;
+}
+let apiSeq = 0, api3Seq = 0;
+/** Данные 3D: до трёх попыток, каждая не дольше 25 секунд */
+async function post3d(key) {
+  let last = null;
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, 1500 * i));
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000);
+    try {
+      last = await fetch(API3D_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'rows' }), signal: ac.signal }).then(r => r.json());
+      if (last && (last.ok || last.error)) return last;
+    } catch (e) { last = null; }
+    finally { clearTimeout(tm); }
+  }
+  return last;
 }
 function setLocked(on) { document.body.classList.toggle('locked', on); document.title = on ? 'Вход' : APP_TITLE; }
 function askKey(err) {
